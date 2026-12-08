@@ -67,6 +67,14 @@ export const createPool = async (
     user: poolConfiguration.user,
   });
 
+  // A lost connection also rejects the pending call. Without a listener, Node.js throws the `error`
+  // event and exits the process.
+  setupClient.on('error', (error) => {
+    poolLog.error({
+      error: serializeError(error),
+    }, 'setup client error');
+  });
+
   await setupClient.connect();
 
   const getTypeParser = await createTypeOverrides(
@@ -114,6 +122,12 @@ export const createPool = async (
         waitingRequestCount: pool.waitingCount,
       },
     }, 'created a new client connection');
+  });
+
+  // The pool has already removed the client, and the client listener above logs the error. Without
+  // a listener, Node.js throws the `error` event and exits the process.
+  pool.on('error', (error) => {
+    clientConfiguration.onPoolError?.(error);
   });
 
   // istanbul ignore next

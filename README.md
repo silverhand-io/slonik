@@ -615,6 +615,7 @@ createPool(
  * @property idleTimeout Timeout (in milliseconds) after which idle clients are closed. Use 'DISABLE_TIMEOUT' constant to disable the timeout. (Default: 5000)
  * @property interceptors An array of [Slonik interceptors](https://github.com/gajus/slonik#slonik-interceptors).
  * @property maximumPoolSize Do not allow more than this many connections. Use 'DISABLE_TIMEOUT' constant to disable the timeout. (Default: 10)
+ * @property onPoolError Called when an idle connection fails. The connection has already been removed from the pool.
  * @property PgPool Override the underlying PostgreSQL Pool constructor.
  * @property queryRetryLimit Number of times a query failing with Transaction Rollback class error, that doesn't belong to a transaction, is retried. (Default: 5)
  * @property ssl [tls.connect options](https://nodejs.org/api/tls.html#tlsconnectoptions-callback)
@@ -630,6 +631,7 @@ type ClientConfiguration = {
   idleTimeout?: number | 'DISABLE_TIMEOUT',
   interceptors?: Interceptor[],
   maximumPoolSize?: number,
+  onPoolError?: (error: Error) => void,
   PgPool?: new (poolConfig: PoolConfig) => PgPool,
   queryRetryLimit?: number,
   ssl?: Parameters<tls.connect>[0],

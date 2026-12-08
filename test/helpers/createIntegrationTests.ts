@@ -421,6 +421,64 @@ export const createIntegrationTests = (
     await pool.end();
   });
 
+  test('replaces a terminated idle connection', async (t) => {
+    const pool = await createPool(t.context.dsn, {
+      PgPool,
+    });
+    const otherPool = await createPool(t.context.dsn, {
+      PgPool,
+    });
+
+    const connectionPid = await pool.oneFirst(sql`
+      SELECT pg_backend_pid()
+    `);
+
+    await otherPool.query(sql`SELECT pg_terminate_backend(${connectionPid})`);
+    await delay(100);
+
+    t.deepEqual(pool.getPoolState(), {
+      activeConnectionCount: 0,
+      ended: false,
+      idleConnectionCount: 0,
+      waitingClientCount: 0,
+    });
+    t.not(await pool.oneFirst(sql`SELECT pg_backend_pid()`), connectionPid);
+
+    await pool.end();
+    await otherPool.end();
+  });
+
+  test('calls onPoolError when an idle connection is terminated', async (t) => {
+    const errors: Error[] = [];
+    const pool = await createPool(t.context.dsn, {
+      onPoolError: (error) => {
+        errors.push(error);
+      },
+      PgPool,
+    });
+    const otherPool = await createPool(t.context.dsn, {
+      PgPool,
+    });
+
+    const connectionPid = await pool.oneFirst(sql`
+      SELECT pg_backend_pid()
+    `);
+
+    await otherPool.query(sql`SELECT pg_terminate_backend(${connectionPid})`);
+    await delay(100);
+
+    t.deepEqual(errors.map(({
+      message,
+    }) => {
+      return message;
+    }), [
+      'terminating connection due to administrator command',
+    ]);
+
+    await pool.end();
+    await otherPool.end();
+  });
+
   test('cancelled statement produces StatementCancelledError error', async (t) => {
     const pool = await createPool(t.context.dsn, {
       PgPool,

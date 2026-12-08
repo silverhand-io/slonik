@@ -113,6 +113,10 @@ export type ClientConfiguration = {
    */
   readonly maximumPoolSize: number,
   /**
+   * Called when an idle connection fails. The connection has already been removed from the pool.
+   */
+  readonly onPoolError?: (error: Error) => void,
+  /**
    * Number of times a query failing with Transaction Rollback class error, that doesn't belong to a transaction, is retried. (Default: 5)
    */
   readonly queryRetryLimit: number,
